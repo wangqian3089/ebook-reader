@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<title>📚 英语分级阅读</title>
+<style>
+:root {
+  --bg: #f5f0e8;
+  --text: #2c2c2c;
+  --text-secondary: #888;
+  --accent: #e8a838;
+  --accent-dark: #d4922a;
+  --card-bg: #ffffff;
+  --card-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --border: #e0dbd3;
+  --highlight: #fff3c4;
+  --popup-bg: rgba(0,0,0,0.5);
+  --night-bg: #1a1a2e;
+  --night-text: #d4d4d4;
+  --night-card: #16213e;
+  --night-border: #2a2a4a;
+  --font-size-base: 18px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--font-size-base);
+  overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+  transition: background 0.3s, color 0.3s;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+body.night-mode {
+  --bg: var(--night-bg);
+  --text: var(--night-text);
+  --card-bg: var(--night-card);
+  --card-shadow: 0 2px 12px rgba(0,0,0,0.3);
+  --border: var(--night-border);
+  --highlight: #3a3a1a;
+}
+
+/* ====== 书架页面 ====== */
+#bookshelf {
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  padding-bottom: 80px;
+}
+.shelf-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 40px 20px 30px;
+  color: white;
+  text-align: center;
+}
+.shelf-header h1 { font-size: 24px; margin-bottom: 6px; }
+.shelf-header p { font-size: 14px; opacity: 0.8; }
+.level-tabs {
+  display: flex;
+  padding: 12px 16px;
+  gap: 8px;
+  overflow-x: auto;
+  background: var(--card-bg);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.level-tabs::-webkit-scrollbar { display:none; }
+.level-tab {
+  flex-shrink: 0;
+  padding: 8px 18px;
+  border-radius: 20px;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.level-tab.active {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  padding: 16px;
+}
+.book-card {
+  background: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.book-card:active { transform: scale(0.97); }
+.book-cover {
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  color: white;
+  font-weight: bold;
+}
+.book-card:nth-child(4n+1) .book-cover { background: linear-gradient(135deg, #f093fb, #f5576c); }
+.book-card:nth-child(4n+2) .book-cover { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+.book-card:nth-child(4n+3) .book-cover { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+.book-card:nth-child(4n+4) .book-cover { background: linear-gradient(135deg, #fa709a, #fee140); }
+.book-info { padding: 12px; }
+.book-info h3 { font-size: 15px; margin-bottom: 4px; }
+.book-info p { font-size: 12px; color: var(--text-secondary); }
+.book-progress-bar {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.book-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+
+/* ====== 阅读页面 ====== */
+#reader {
+  display: none;
+  height: 100vh;
+  height: 100dvh;
+  flex-direction: column;
+  background: var(--bg);
+}
+.reader-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--card-bg);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  z-index: 20;
+  flex-shrink: 0;
+}
+.reader-header .back-btn {
+  background: none;
+  border: none;
+  font-size: 22px;
+  cursor: pointer;
+  padding: 4px 8px;
+  color: var(--text);
+}
+.reader-header .title {
+  font-size: 15px;
+  font-weight: 600;
+  flex: 1;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reader-header .menu-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px 8px;
+  color: var(--text);
+}
+
+/* 翻页容器 */
+.page-container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+.page-wrapper {
+  display: flex;
+  height: 100%;
+  transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  will-change: transform;
+}
+.page {
+  min-width: 100%;
+  height: 100%;
+  padding: 24px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.page-inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: 600px;
+  margin: 0 auto;
+  width: 100%;
+}
+.page-number {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding-top: 12px;
+  flex-shrink: 0;
+}
+
+/* 段落样式 */
+.passage {
+  line-height: 1.8;
+  font-size: var(--font-size-base);
+  flex: 1;
+}
+.sentence {
+  padding: 4px 0;
+  border-radius: 4px;
+  transition: background 0.3s;
+  cursor: pointer;
+  position: relative;
+}
+.sentence.active {
+  background: var(--highlight);
+}
+.sentence:hover {
+  background: rgba(232, 168, 56, 0.1);
+}
+.sentence .play-icon {
+  display: none;
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  opacity: 0.6;
+}
+.sentence:hover .play-icon {
+  display: inline;
+}
+.sentence.playing .play-icon {
+  display: inline;
+  opacity: 1;
+}
+.word {
+  cursor: pointer;
+  transition: color 0.2s;
+  display: inline;
+}
+.word:hover {
+  color: var(--accent-dark);
+  text-decoration: underline dotted;
+}
+.translation {
+  font-size: calc(var(--font-size-base) - 2px);
+  color: var(--text-secondary);
+  line-height: 1.6;
+  padding: 2px 0;
+  display: none;
+}
+.translation.show { display: block; }
+
+/* 底部工具栏 */
+.reader-toolbar {
+  display: none;
+  background: var(--card-bg);
+  padding: 8px 0;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
+  z-index: 20;
+  flex-shrink: 0;
+}
+.reader-toolbar.show { display: flex; }
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 4px 8px;
+}
+.toolbar-btn {
+  background: none;
+  border: none;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  padding: 10px 14px;
+  border-radius: 8px;
+  transition: background 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.toolbar-btn .icon { font-size: 20px; }
+.toolbar-btn:active { background: rgba(0,0,0,0.05); }
+.toolbar-btn.active { color: var(--accent); }
+
+/* 字体大小调节 */
+.font-controls {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+}
+.font-controls.show { display: flex; }
+.font-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.font-label { font-size: 14px; color: var(--text-secondary); }
+
+/* 速度控制 */
+.speed-controls {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+}
+.speed-controls.show { display: flex; }
+.speed-btn {
+  padding: 6px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.speed-btn.active {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+/* ====== 影子跟读面板 ====== */
+.shadow-panel {
+  display: none;
+  background: var(--card-bg);
+  padding: 12px 16px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  box-shadow: 0 -2px 12px rgba(0,0,0,0.1);
+  z-index: 25;
+  flex-shrink: 0;
+}
+.shadow-panel.show { display: block; }
+.shadow-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.shadow-btn {
+  flex: 1;
+  height: 44px;
+  border-radius: 22px;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+.shadow-btn:active { transform: scale(0.96); }
+.shadow-btn.play {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+}
+.shadow-btn.pause {
+  background: linear-gradient(135deg, #f5576c, #ff6b6b);
+  color: white;
+}
+.shadow-btn.next {
+  background: var(--accent);
+  color: white;
+  flex: 0.6;
+}
+.shadow-btn.prev {
+  background: #e0dbd3;
+  color: var(--text);
+  flex: 0.6;
+}
+.shadow-progress {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.shadow-progress-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.shadow-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #667eea, #764ba2);
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+.shadow-progress-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  min-width: 60px;
+  text-align: right;
+}
+.shadow-mode-toggle {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.shadow-mode-btn {
+  padding: 5px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.shadow-mode-btn.active {
+  border-color: #764ba2;
+  color: #764ba2;
+  background: rgba(118, 75, 162, 0.08);
+}
+
+/* ====== 弹窗/遮罩 ====== */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--popup-bg);
+  z-index: 100;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--card-bg);
+  border-radius: 16px 16px 0 0;
+  width: 100%;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 20px;
+  animation: slideUp 0.3s ease;
+}
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.modal-handle {
+  width: 36px;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin: 0 auto 16px;
+}
+.modal h2 { font-size: 18px; margin-bottom: 16px; }
+
+/* 目录列表 */
+.toc-list { list-style: none; }
+.toc-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.toc-item:active { background: rgba(0,0,0,0.03); }
+.toc-item .ch-title { font-size: 15px; }
+.toc-item .ch-status { font-size: 12px; color: var(--text-secondary); }
+.toc-item .ch-status.done { color: #43e97b; }
+
+/* 书签列表 */
+.bookmark-list { list-style: none; }
+.bookmark-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.bookmark-item .bm-info { flex: 1; }
+.bookmark-item .bm-chapter { font-size: 15px; font-weight: 600; }
+.bookmark-item .bm-page { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.bookmark-item .bm-delete {
+  color: #f5576c;
+  font-size: 13px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+/* 单词弹窗 */
+.word-popup {
+  display: none;
+  position: fixed;
+  z-index: 200;
+  background: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  padding: 16px;
+  min-width: 220px;
+  max-width: 300px;
+  animation: popIn 0.2s ease;
+}
+@keyframes popIn {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.word-popup.show { display: block; }
+.word-popup .wp-word {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.word-popup .wp-phonetic {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.word-popup .wp-pos {
+  font-size: 12px;
+  color: #764ba2;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.word-popup .wp-meaning {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.word-popup .wp-example {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-style: italic;
+  line-height: 1.5;
+  border-left: 2px solid var(--accent);
+  padding-left: 8px;
+}
+.word-popup .wp-close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  background: none;
+  border: none;
+  font-size: 18px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+/* 提示 toast */
+.toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0,0,0,0.75);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  z-index: 300;
+  pointer-events: none;
+  animation: fadeInOut 1.5s ease;
+}
+@keyframes fadeInOut {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 翻页提示 */
+.page-hint {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 28px;
+  color: rgba(0,0,0,0.15);
+  pointer-events: none;
+  z-index: 5;
+}
+.page-hint.left { left: 8px; }
+.page-hint.right { right: 8px; }
+
+/* 滚动条美化 */
+.page::-webkit-scrollbar { width: 3px; }
+.page::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ====== 书架页面 ====== -->
+<div id="bookshelf">
+  <div class="shelf-header">
+    <h1>📚 英语分级阅读</h1>
+    <p>Oxford Bookworms Library</p>
+  </div>
+  <div class="level-tabs" id="levelTabs"></div>
+  <div class="book-grid" id="bookGrid"></div>
+</div>
+
+<!-- ====== 阅读页面 ====== -->
+<div id="reader">
+  <div class="reader-header">
+    <button class="back-btn" onclick="goBack()">←</button>
+    <div class="title" id="readerTitle"></div>
+    <button class="menu-btn" onclick="toggleToolbar()">☰</button>
+  </div>
+  <div class="page-container" id="pageContainer">
+    <div class="page-wrapper" id="pageWrapper">
+      <!-- pages rendered by JS -->
+    </div>
+    <span class="page-hint left" id="hintLeft">‹</span>
+    <span class="page-hint right" id="hintRight">›</span>
+  </div>
+
+  <!-- 影子跟读面板 -->
+  <div class="shadow-panel" id="shadowPanel">
+    <div class="shadow-controls">
+      <button class="shadow-btn prev" onclick="shadowPrev()">⏮</button>
+      <button class="shadow-btn play" id="shadowPlayBtn" onclick="shadowToggle()">▶ 开始</button>
+      <button class="shadow-btn next" onclick="shadowNext()">⏭</button>
+    </div>
+    <div class="shadow-progress">
+      <div class="shadow-progress-bar"><div class="shadow-progress-fill" id="shadowProgressFill"></div></div>
+      <span class="shadow-progress-text" id="shadowProgressText">0/0</span>
+    </div>
+    <div class="shadow-mode-toggle">
+      <button class="shadow-mode-btn active" onclick="setShadowMode('listen')" id="modeListen">👂 先听后读</button>
+      <button class="shadow-mode-btn" onclick="setShadowMode('repeat')" id="modeRepeat">🔁 听读循环</button>
+      <button class="shadow-mode-btn" onclick="setShadowMode('auto')" id="modeAuto">⏩ 自动播放</button>
+    </div>
+  </div>
+
+  <!-- 底部工具栏 -->
+  <div class="reader-toolbar" id="readerToolbar">
+    <div class="toolbar-row">
+      <button class="toolbar-btn" onclick="toggleTranslation()">
+        <span class="icon">🌐</span><span>翻译</span>
+      </button>
+      <button class="toolbar-btn" onclick="openTOC()">
+        <span class="icon">📋</span><span>目录</span>
+      </button>
+      <button class="toolbar-btn" onclick="toggleBookmark()">
+        <span class="icon" id="bmIcon">🔖</span><span id="bmText">书签</span>
+      </button>
+      <button class="toolbar-btn" onclick="openBookmarks()">
+        <span class="icon">📑</span><span>书签夹</span>
+      </button>
+      <button class="toolbar-btn" onclick="toggleShadow()">
+        <span class="icon">🎤</span><span>跟读</span>
+      </button>
+      <button class="toolbar-btn" data-auto-play onclick="toggleAutoPlay()">
+        <span class="icon">🔊</span><span>自动播放</span>
+      </button>
+      <button class="toolbar-btn" onclick="toggleNightMode()">
+        <span class="icon" id="nightIcon">🌙</span><span id="nightText">夜间</span>
+      </button>
+      <button class="toolbar-btn" onclick="toggleFontControls()">
+        <span class="icon">🔤</span><span>字号</span>
+      </button>
+    </div>
+    <div class="font-controls" id="fontControls">
+      <button class="font-btn" onclick="changeFontSize(-1)">A-</button>
+      <span class="font-label" id="fontLabel">18px</span>
+      <button class="font-btn" onclick="changeFontSize(1)">A+</button>
+    </div>
+    <div class="speed-controls" id="speedControls">
+      <button class="speed-btn" onclick="setSpeed(0.5)">0.5x</button>
+      <button class="speed-btn" onclick="setSpeed(0.75)">0.75x</button>
+      <button class="speed-btn active" onclick="setSpeed(1)">1x</button>
+      <button class="speed-btn" onclick="setSpeed(1.25)">1.25x</button>
+      <button class="speed-btn" onclick="setSpeed(1.5)">1.5x</button>
+    </div>
+  </div>
+</div>
+
+<!-- 单词弹窗 -->
+<div class="word-popup" id="wordPopup">
+  <button class="wp-close" onclick="closeWordPopup()">×</button>
+  <div class="wp-word" id="wpWord"></div>
+  <div class="wp-phonetic" id="wpPhonetic"></div>
+  <div class="wp-pos" id="wpPos"></div>
+  <div class="wp-meaning" id="wpMeaning"></div>
+  <div class="wp-example" id="wpExample"></div>
+</div>
+
+<!-- 目录弹窗 -->
+<div class="modal-overlay" id="tocModal" onclick="if(event.target===this)closeTOC()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>📋 目录</h2>
+    <ul class="toc-list" id="tocList"></ul>
+  </div>
+</div>
+
+<!-- 书签夹弹窗 -->
+<div class="modal-overlay" id="bmModal" onclick="if(event.target===this)closeBookmarks()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>📑 我的书签</h2>
+    <ul class="bookmark-list" id="bmList"></ul>
+  </div>
+</div>
+
+<script>
+// ========================================
+// 数据：示例书籍内容（替换为实际书虫内容即可）
+// ========================================
+const BOOKS = [
+  {
+    id: 'starter-alice',
+    level: '入门级',
+    title: 'Alice in Wonderland',
+    titleCn: '爱丽丝漫游奇境',
+    cover: '🐰',
+    chapters: [
+      {
+        title: 'Chapter 1: Down the Rabbit Hole',
+        sentences: [
+          { en: 'Alice was beginning to get very tired of sitting by her sister on the bank.', cn: '爱丽丝坐在河岸边姐姐身旁，开始觉得非常无聊。' },
+          { en: 'She had nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it.', cn: '她无事可做：有一两次她偷偷看了姐姐正在读的书，但里面既没有图画也没有对话。' },
+          { en: '"And what is the use of a book," thought Alice, "without pictures or conversations?"', cn: '"一本没有图画也没有对话的书，"爱丽丝想，"有什么用呢？"' },
+          { en: 'So she was considering in her own mind whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies.', cn: '于是她在心里盘算着，编一个雏菊花环的快乐是否值得费劲站起来去摘花。' },
+          { en: 'Suddenly a White Rabbit with pink eyes ran close by her.', cn: '突然，一只粉红色眼睛的白兔从她身边跑过。' },
+          { en: 'There was nothing so VERY remarkable in that; nor did Alice think it so VERY much out of the way to hear the Rabbit say to itself.', cn: '这并没有什么特别了不起的；爱丽丝也不觉得听到兔子自言自语有什么奇怪的。' },
+          { en: '"Oh dear! Oh dear! I shall be late!"', cn: '"天哪！天哪！我要迟到了！"' },
+          { en: 'But when the Rabbit actually took a watch out of its waistcoat-pocket, Alice started to her feet.', cn: '但是当兔子真的从马甲口袋里掏出一块怀表时，爱丽丝猛地跳了起来。' },
+          { en: 'It flashed across her mind that she had never before seen a rabbit with either a waistcoat-pocket, or a watch to take out of it.', cn: '她脑海中闪过一个念头：她以前从未见过有马甲口袋的兔子，更没见过从口袋里掏怀表的兔子。' },
+          { en: 'Burning with curiosity, she ran across the field after it, and fortunately was just in time to see it pop down a large rabbit-hole under the hedge.', cn: '好奇心驱使着她，她跟着它跑过田野，幸好及时看到它钻进了篱笆下的一个大兔子洞。' },
+          { en: 'In another moment down went Alice after it, never once considering how in the world she was to get out again.', cn: '下一刻，爱丽丝也跟着钻了进去，她根本没有考虑怎样才能再出来。' },
+          { en: 'The rabbit-hole went straight on like a tunnel for some way, and then dipped suddenly down.', cn: '兔子洞像隧道一样笔直向前延伸了一段，然后突然向下倾斜。' },
+        ]
+      },
+      {
+        title: 'Chapter 2: The Pool of Tears',
+        sentences: [
+          { en: 'Alice had her first lesson of falling down a very deep well.', cn: '爱丽丝上了她的第一课——掉进一个非常深的井里。' },
+          { en: 'Either the well was very deep, or she fell very slowly, for she had plenty of time as she went down to look about her and to wonder what was going to happen next.', cn: '要么是这口井非常深，要么是她掉得很慢，因为她有充足的时间往下看，并想知道接下来会发生什么。' },
+          { en: 'First, she tried to look down and make out what she was coming to, but it was too dark to see anything.', cn: '首先，她试图往下看，弄清楚她将到达哪里，但太黑了什么也看不见。' },
+          { en: 'Then she looked at the sides of the well, and noticed that they were filled with cupboards and book-shelves.', cn: '然后她看了看井壁，注意到上面布满了碗柜和书架。' },
+          { en: 'Here and there she saw maps and pictures hung upon pegs.', cn: '她到处都能看到挂在钉子上的地图和图画。' },
+          { en: 'She took down a jar from one of the shelves as she passed; it was labelled "ORANGE MARMALADE".', cn: '她路过时从一个架子上拿下一个罐子；上面贴着"橙子果酱"的标签。' },
+          { en: 'Down, down, down. Would the fall NEVER come to an end?', cn: '往下，往下，往下。这个坠落永远不会结束吗？' },
+          { en: '"I wonder how many miles I\'ve fallen by this time?" she said aloud.', cn: '"我想知道到现在我已经掉下多少英里了？"她大声说道。' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'starter-zorro',
+    level: '入门级',
+    title: 'The Legend of Zorro',
+    titleCn: '佐罗传奇',
+    cover: '⚔️',
+    chapters: [
+      {
+        title: 'Chapter 1: The Man in Black',
+        sentences: [
+          { en: 'In the old days of Spanish California, a mysterious man rode through the night.', cn: '在西班牙统治加州的旧时光里，一个神秘的男人在夜间骑行。' },
+          { en: 'People called him Zorro — the fox — because he was clever and quick.', cn: '人们叫他佐罗——狐狸——因为他聪明又敏捷。' },
+          { en: 'He wore a black mask and a black cape, and he rode a black horse.', cn: '他戴着黑色面具，穿着黑色斗篷，骑着一匹黑马。' },
+          { en: 'He helped poor people and fought against cruel governors.', cn: '他帮助穷人，与残暴的州长们抗争。' },
+          { en: '"The man in black is coming!" shouted the soldiers.', cn: '"黑衣人来了！"士兵们喊道。' },
+          { en: 'By the time they arrived, Zorro was gone, leaving only a mark of the letter Z cut into the wall.', cn: '等他们赶到时，佐罗已经不见了，只在墙上留下了一个Z字标记。' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'l1-phantom',
+    level: '一级',
+    title: 'The Phantom of the Opera',
+    titleCn: '歌剧魅影',
+    cover: '🎭',
+    chapters: [
+      {
+        title: 'Chapter 1: The Dancers',
+        sentences: [
+          { en: 'The Paris Opera House was a huge building with seventeen floors above ground and three below.', cn: '巴黎歌剧院是一座巨大的建筑，地上十七层，地下三层。' },
+          { en: 'People said that a ghost lived there — a phantom in black clothes and a white mask.', cn: '人们说那里住着一个鬼——一个穿黑衣戴白色面具的幽灵。' },
+          { en: 'The dancers in the Opera House were always afraid of the phantom.', cn: '歌剧院里的舞者们总是害怕这个幽灵。' },
+          { en: '"He is dangerous," they whispered. "Nobody goes into his part of the building."', cn: '"他很危险，"他们低声说，"没有人进入他那一部分的建筑。"' },
+          { en: 'But one night, a young singer named Christine Daaé arrived at the Opera.', cn: '但是一天晚上，一位名叫克里斯汀·黛伊的年轻歌手来到了歌剧院。' },
+          { en: 'She had a beautiful voice, and soon everyone wanted to hear her sing.', cn: '她有一副美丽的嗓音，很快每个人都想听她唱歌。' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'l1-dracula',
+    level: '一级',
+    title: 'Dracula',
+    titleCn: '德古拉',
+    cover: '🧛',
+    chapters: [
+      {
+        title: 'Chapter 1: Jonathan Harker\'s Journal',
+        sentences: [
+          { en: '3 May. I left Munich at 8:35 PM on the 1st May, arriving at Vienna early next morning.', cn: '5月3日。我于5月1日下午8:35离开慕尼黑，第二天一早到达维也纳。' },
+          { en: 'I had to wait at the station for a carriage to take me to the castle of Count Dracula.', cn: '我必须在车站等待一辆马车把我送到德古拉伯爵的城堡。' },
+          { en: 'The road grew darker and darker as we went deeper into the forest.', cn: '随着我们深入森林，道路变得越来越暗。' },
+          { en: 'Wolves howled in the distance, and the driver drove faster.', cn: '远处传来狼嚎声，车夫越赶越快。' },
+          { en: 'At last I saw a great castle standing on the top of a hill.', cn: '终于，我看到一座巨大的城堡矗立在山顶上。' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'l2-gatsby',
+    level: '二级',
+    title: 'The Great Gatsby',
+    titleCn: '了不起的盖茨比',
+    cover: '🥂',
+    chapters: [
+      {
+        title: 'Chapter 1',
+        sentences: [
+          { en: 'In my younger and more vulnerable years my father gave me some advice.', cn: '在我年纪更小、更容易受影响的那些年里，父亲给过我一些忠告。' },
+          { en: '"Whenever you feel like criticizing anyone," he told me, "just remember that all the people in this world haven\'t had the advantages that you\'ve had."', cn: '"每当你想批评别人的时候，"他告诉我，"只要记住，这个世界上所有的人并没有你拥有的那些优势。"' },
+          { en: 'He didn\'t say any more, but we\'ve always been unusually communicative in a reserved way.', cn: '他没有再多说，但我们总是以含蓄的方式进行着不同寻常的交流。' },
+          { en: 'I went East to learn the bond business. I decided to live in New York.', cn: '我去了东部学习证券业务。我决定住在纽约。' },
+          { en: 'My house was at the very tip of the egg, only fifty yards from the Sound.', cn: '我的房子在蛋形区域的最顶端，离海湾只有五十码。' },
+        ]
+      }
+    ]
+  },
+  {
+    id: 'l2-treasure',
+    level: '二级',
+    title: 'Treasure Island',
+    titleCn: '金银岛',
+    cover: '🏴‍☠️',
+    chapters: [
+      {
+        title: 'Chapter 1: The Old Buccaneer',
+        sentences: [
+          { en: 'I remember him as if it were yesterday, as he came plodding to the inn door.', cn: '我记得他就像昨天一样，他蹒跚着来到客栈门口。' },
+          { en: 'He was a tall, strong, heavy, nut-brown man, with a tarry pigtail hanging over his shoulder.', cn: '他是一个高大、强壮、粗壮的棕褐色男人，一条涂了柏油的辫子垂在肩上。' },
+          { en: 'His hands were all scarred and cut, and he had a black, broken nail on one finger.', cn: '他的双手布满了伤疤和割痕，一个手指上有一块黑色断裂的指甲。' },
+          { en: 'I remember him looking round the cover and whistling to himself as he did so.', cn: '我记得他环顾四周，同时吹着口哨。' },
+        ]
+      }
+    ]
+  }
+];
+
+// 简易词典
+const DICT = {
+  'considering': { phonetic: '/kənˈsɪdərɪŋ/', pos: 'v.', meaning: '考虑；思考', example: 'She was considering whether to go.' },
+  'curiosity': { phonetic: '/ˌkjʊəriˈɒsəti/', pos: 'n.', meaning: '好奇心', example: 'Children have natural curiosity.' },
+  'remarkable': { phonetic: '/rɪˈmɑːkəbl/', pos: 'adj.', meaning: '非凡的；显著的', example: 'She has a remarkable talent for music.' },
+  'mysterious': { phonetic: '/mɪˈstɪəriəs/', pos: 'adj.', meaning: '神秘的', example: 'A mysterious stranger appeared at the door.' },
+  'governor': { phonetic: '/ˈɡʌvənə/', pos: 'n.', meaning: '州长；统治者', example: 'The governor signed the new law.' },
+  'phantom': { phonetic: '/ˈfæntəm/', pos: 'n.', meaning: '幽灵；幻影', example: 'The phantom of the opera haunted the building.' },
+  'dangerous': { phonetic: '/ˈdeɪndʒərəs/', pos: 'adj.', meaning: '危险的', example: 'The road was very dangerous at night.' },
+  'carriage': { phonetic: '/ˈkærɪdʒ/', pos: 'n.', meaning: '马车', example: 'They travelled to the castle by carriage.' },
+  'communicative': { phonetic: '/kəˈmjuːnɪkətɪv/', pos: 'adj.', meaning: '健谈的；爱交流的', example: 'She is very communicative and friendly.' },
+  'vulnerable': { phonetic: '/ˈvʌlnərəbl/', pos: 'adj.', meaning: '脆弱的；易受伤的', example: 'Children are more vulnerable to illness.' },
+  'plodding': { phonetic: '/ˈplɒdɪŋ/', pos: 'v./adj.', meaning: '沉重地走；单调乏味的', example: 'The old man came plodding along the road.' },
+  'nut-brown': { phonetic: '/nʌt braʊn/', pos: 'adj.', meaning: '深棕色的', example: 'He had a nut-brown face from years in the sun.' },
+  'advantage': { phonetic: '/ədˈvɑːntɪdʒ/', pos: 'n.', meaning: '优势；有利条件', example: 'Being tall is an advantage in basketball.' },
+  'whistling': { phonetic: '/ˈwɪslɪŋ/', pos: 'v.', meaning: '吹口哨', example: 'He was whistling a happy tune.' },
+  'waistcoat': { phonetic: '/ˈweɪskəʊt/', pos: 'n.', meaning: '马甲；背心', example: 'The rabbit wore a waistcoat with a pocket.' },
+  'marmalade': { phonetic: '/ˈmɑːməleɪd/', pos: 'n.', meaning: '橘子酱', example: 'She spread marmalade on her toast.' },
+};
+
+// ========================================
+// 状态
+// ========================================
+let state = {
+  currentBook: null,
+  currentChapter: 0,
+  currentPage: 0,     // 页面索引（所有句子分页后）
+  pages: [],          // 当前章节分页后的句子数组
+  showTranslation: false,
+  nightMode: false,
+  fontSize: 18,
+  toolbarVisible: false,
+  shadowMode: null,   // 'listen' | 'repeat' | 'auto'
+  shadowPlaying: false,
+  shadowSentenceIdx: 0,
+  speechRate: 1,
+  speechUtterance: null,
+  autoPlayEnabled: false,  // 翻页自动播放
+  currentPlayingSentence: null,  // 当前正在播放的句子索引
+  bookmarks: [],      // [{ bookId, chapterIdx, pageIdx, title, date }]
+  progress: {},       // { bookId_chapterIdx: pageIdx }
+};
+
+// ========================================
+// 初始化
+// ========================================
+function init() {
+  loadState();
+  renderBookshelf();
+  setupTouch();
+  setupKeyboard();
+  updateNightMode();
+  document.documentElement.style.setProperty('--font-size-base', state.fontSize + 'px');
+  // 恢复自动播放按钮状态
+  const autoBtn = document.querySelector('[data-auto-play]');
+  if (autoBtn) autoBtn.classList.toggle('active', state.autoPlayEnabled);
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('ebook_state');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      Object.assign(state, parsed);
+    }
+  } catch(e) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('ebook_state', JSON.stringify({
+      nightMode: state.nightMode,
+      fontSize: state.fontSize,
+      showTranslation: state.showTranslation,
+      autoPlayEnabled: state.autoPlayEnabled,
+      bookmarks: state.bookmarks,
+      progress: state.progress,
+    }));
+  } catch(e) {}
+}
+
+// ========================================
+// 书架渲染
+// ========================================
+function renderBookshelf() {
+  const levels = [...new Set(BOOKS.map(b => b.level))];
+  const tabsEl = document.getElementById('levelTabs');
+  tabsEl.innerHTML = levels.map((l, i) =>
+    `<button class="level-tab ${i===0?'active':''}" onclick="filterLevel('${l}', this)">${l}</button>`
+  ).join('');
+
+  filterLevel(levels[0]);
+}
+
+function filterLevel(level, btn) {
+  if (btn) {
+    document.querySelectorAll('.level-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const books = BOOKS.filter(b => b.level === level);
+  const grid = document.getElementById('bookGrid');
+  grid.innerHTML = books.map(b => {
+    const totalSentences = b.chapters.reduce((sum, ch) => sum + ch.sentences.length, 0);
+    const readSentences = Object.entries(state.progress)
+      .filter(([k]) => k.startsWith(b.id))
+      .reduce((sum, [, v]) => sum + v, 0);
+    const pct = Math.min(100, Math.round(readSentences / totalSentences * 100));
+    return `
+      <div class="book-card" onclick="openBook('${b.id}')">
+        <div class="book-cover">${b.cover}</div>
+        <div class="book-info">
+          <h3>${b.title}</h3>
+          <p>${b.titleCn} · ${b.chapters.length}章</p>
+          <div class="book-progress-bar">
+            <div class="book-progress-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ========================================
+// 打开书籍 & 分页
+// ========================================
+function openBook(bookId) {
+  state.currentBook = BOOKS.find(b => b.id === bookId);
+  if (!state.currentBook) return;
+  state.currentChapter = 0;
+  prepareChapter(0);
+  showReader();
+}
+
+function prepareChapter(chIdx) {
+  state.currentChapter = chIdx;
+  const chapter = state.currentBook.chapters[chIdx];
+  if (!chapter) return;
+
+  // 每页显示的句子数（根据屏幕大小调整）
+  const screenHeight = window.innerHeight;
+  const sentencesPerPage = screenHeight > 700 ? 4 : 3;
+
+  // 分页
+  state.pages = [];
+  for (let i = 0; i < chapter.sentences.length; i += sentencesPerPage) {
+    state.pages.push(chapter.sentences.slice(i, i + sentencesPerPage));
+  }
+
+  // 恢复进度
+  const key = `${state.currentBook.id}_${chIdx}`;
+  state.currentPage = state.progress[key] || 0;
+  if (state.currentPage >= state.pages.length) state.currentPage = 0;
+
+  // 重置影子跟读
+  state.shadowPlaying = false;
+  state.shadowSentenceIdx = 0;
+  document.getElementById('shadowPanel').classList.remove('show');
+
+  renderPages();
+  updateReaderUI();
+}
+
+// ========================================
+// 页面渲染
+// ========================================
+function renderPages() {
+  const wrapper = document.getElementById('pageWrapper');
+  const pagesHTML = state.pages.map((page, pIdx) => {
+    const sentencesHTML = page.map((s, sIdx) => {
+      const globalSIdx = pIdx * (state.pages[0]?.length || 3) + sIdx;
+      const wordsHTML = s.en.split(' ').map(w =>
+        `<span class="word" onclick="lookupWord(event, '${w.toLowerCase().replace(/[^a-z'-]/g, '')}')">${w}</span>`
+      ).join(' ');
+      return `
+        <div class="sentence" data-sentence-idx="${globalSIdx}" onclick="handleSentenceClick(event, this, ${globalSIdx})">
+          <span class="play-icon">▶</span>
+          <div class="en-sentence">${wordsHTML}</div>
+          <div class="translation ${state.showTranslation?'show':''}">${s.cn}</div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="page" data-page="${pIdx}">
+        <div class="page-inner">
+          <div class="passage">${sentencesHTML}</div>
+          <div class="page-number">${pIdx + 1} / ${state.pages.length}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  wrapper.innerHTML = pagesHTML;
+  wrapper.style.transform = `translateX(-${state.currentPage * 100}%)`;
+  updatePageHints();
+}
+
+function updatePageHints() {
+  document.getElementById('hintLeft').style.display = state.currentPage > 0 ? 'block' : 'none';
+  document.getElementById('hintRight').style.display = state.currentPage < state.pages.length - 1 ? 'block' : 'none';
+}
+
+function updateReaderUI() {
+  document.getElementById('readerTitle').textContent = state.currentBook.titleCn;
+  updatePageHints();
+  updateBookmarkBtn();
+  updateShadowUI();
+}
+
+// ========================================
+// 翻页逻辑
+// ========================================
+function goToPage(idx) {
+  if (idx < 0 || idx >= state.pages.length) return;
+  state.currentPage = idx;
+  document.getElementById('pageWrapper').style.transform = `translateX(-${idx * 100}%)`;
+  updatePageHints();
+  saveProgress();
+  updateBookmarkBtn();
+
+  // 翻页自动播放
+  if (state.autoPlayEnabled) {
+    autoPlayCurrentPage();
+  }
+}
+
+// ========================================
+// 翻页自动播放 & 点击句子播放
+// ========================================
+function autoPlayCurrentPage() {
+  if (!state.currentBook || state.shadowMode) return;
+  window.speechSynthesis?.cancel();
+
+  const page = state.pages[state.currentPage];
+  if (!page || page.length === 0) return;
+
+  // 自动播放当前页的第一句
+  playSentenceAt(state.currentPage * page.length, 0, page.length);
+}
+
+function playSentenceAt(globalSIdx, pageIdx, totalPagesOnPage) {
+  const chapter = state.currentBook.chapters[state.currentChapter];
+  if (!chapter || globalSIdx >= chapter.sentences.length) return;
+
+  // 确保在正确的页面上
+  const sentencesPerPage = state.pages[0]?.length || 3;
+  const targetPage = Math.floor(globalSIdx / sentencesPerPage);
+  if (targetPage !== state.currentPage) {
+    goToPage(targetPage);
+  }
+
+  // 高亮当前播放的句子
+  clearSentencePlaying();
+  const sentenceEl = document.querySelector(`.sentence[data-sentence-idx="${globalSIdx}"]`);
+  if (sentenceEl) {
+    sentenceEl.classList.add('active', 'playing');
+    state.currentPlayingSentence = globalSIdx;
+  }
+
+  const sentence = chapter.sentences[globalSIdx];
+  const utterance = new SpeechSynthesisUtterance(sentence.en);
+  utterance.lang = 'en-US';
+  utterance.rate = state.speechRate;
+  utterance.pitch = 1;
+
+  const voices = window.speechSynthesis.getVoices();
+  const enVoice = voices.find(v => v.lang.startsWith('en'));
+  if (enVoice) utterance.voice = enVoice;
+
+  state.speechUtterance = utterance;
+
+  utterance.onend = () => {
+    // 自动播放下一句
+    const nextIdx = globalSIdx + 1;
+    if (nextIdx < chapter.sentences.length) {
+      const nextPage = Math.floor(nextIdx / sentencesPerPage);
+      if (nextPage === state.currentPage) {
+        // 还在同一页，继续播放下一句
+        playSentenceAt(nextIdx, pageIdx, totalPagesOnPage);
+      } else if (state.autoPlayEnabled) {
+        // 下一页，翻页后继续
+        goToPage(nextPage);
+      } else {
+        clearSentencePlaying();
+      }
+    } else {
+      clearSentencePlaying();
+      showToast('🎉 本页朗读完成');
+    }
+  };
+
+  utterance.onerror = () => {
+    clearSentencePlaying();
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+function clearSentencePlaying() {
+  state.currentPlayingSentence = null;
+  document.querySelectorAll('.sentence.playing').forEach(el => el.classList.remove('playing'));
+}
+
+function handleSentenceClick(event, el, idx) {
+  // 如果点击的是单词（查词），不触发句子播放
+  if (event.target.classList.contains('word')) return;
+
+  event.stopPropagation();
+  window.speechSynthesis?.cancel();
+  clearSentencePlaying();
+
+  // 播放点击的句子
+  playSentenceAt(idx, 0, 0);
+
+  // 如果在影子跟读模式，同步索引
+  if (state.shadowMode) {
+    state.shadowSentenceIdx = idx;
+    updateShadowUI();
+  }
+}
+
+function toggleAutoPlay() {
+  state.autoPlayEnabled = !state.autoPlayEnabled;
+  const btn = document.querySelector('[data-auto-play]');
+  if (btn) {
+    btn.classList.toggle('active', state.autoPlayEnabled);
+  }
+
+  if (state.autoPlayEnabled) {
+    showToast('🔊 翻页自动播放已开启');
+    autoPlayCurrentPage();
+  } else {
+    window.speechSynthesis?.cancel();
+    clearSentencePlaying();
+    showToast('🔇 翻页自动播放已关闭');
+  }
+  saveState();
+}
+
+function nextPage() {
+  if (state.currentPage < state.pages.length - 1) {
+    goToPage(state.currentPage + 1);
+  } else if (state.currentChapter < state.currentBook.chapters.length - 1) {
+    // 自动进入下一章
+    showToast(`📖 进入下一章`);
+    prepareChapter(state.currentChapter + 1);
+  } else {
+    showToast('🎉 恭喜！已读完本书');
+  }
+}
+
+function prevPage() {
+  if (state.currentPage > 0) {
+    goToPage(state.currentPage - 1);
+  } else if (state.currentChapter > 0) {
+    showToast(`📖 返回上一章`);
+    prepareChapter(state.currentChapter - 1);
+    goToPage(state.pages.length - 1);
+  }
+}
+
+// ========================================
+// 触摸滑动
+// ========================================
+function setupTouch() {
+  const container = document.getElementById('pageContainer');
+  let startX = 0, startY = 0, diffX = 0, isDragging = false;
+
+  container.addEventListener('touchstart', e => {
+    // 如果影子跟读面板显示时不拦截
+    if (state.shadowMode) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    diffX = 0;
+    isDragging = true;
+  }, { passive: true });
+
+  container.addEventListener('touchmove', e => {
+    if (!isDragging) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+    // 如果纵向滑动大于横向，不翻页
+    if (Math.abs(dy) > Math.abs(dx) && Math.abs(diffX) < 5) {
+      isDragging = false;
+      return;
+    }
+    diffX = dx;
+    const wrapper = document.getElementById('pageWrapper');
+    const offset = -state.currentPage * window.innerWidth + diffX;
+    wrapper.style.transition = 'none';
+    wrapper.style.transform = `translateX(${offset}px)`;
+  }, { passive: true });
+
+  container.addEventListener('touchend', () => {
+    if (!isDragging) return;
+    isDragging = false;
+    const wrapper = document.getElementById('pageWrapper');
+    wrapper.style.transition = 'transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+    const threshold = window.innerWidth * 0.2;
+    if (diffX < -threshold) {
+      nextPage();
+    } else if (diffX > threshold) {
+      prevPage();
+    } else {
+      goToPage(state.currentPage);
+    }
+  });
+
+  // 中间区域点击 = 显示/隐藏工具栏
+  container.addEventListener('click', e => {
+    if (Math.abs(diffX) > 10) return; // 滑动后不触发
+    const x = e.clientX;
+    const w = window.innerWidth;
+    if (x > w * 0.25 && x < w * 0.75) {
+      toggleToolbar();
+    }
+  });
+}
+
+function setupKeyboard() {
+  document.addEventListener('keydown', e => {
+    if (document.getElementById('reader').style.display === 'none') return;
+    if (e.key === 'ArrowRight') nextPage();
+    else if (e.key === 'ArrowLeft') prevPage();
+    else if (e.key === 'Escape') {
+      closeWordPopup();
+      if (state.toolbarVisible) toggleToolbar();
+    }
+  });
+}
+
+// ========================================
+// UI 控制
+// ========================================
+function showReader() {
+  document.getElementById('bookshelf').style.display = 'none';
+  const reader = document.getElementById('reader');
+  reader.style.display = 'flex';
+}
+
+function goBack() {
+  // 停止语音
+  window.speechSynthesis?.cancel();
+  state.shadowPlaying = false;
+  state.autoPlayEnabled = false;
+  clearSentencePlaying();
+  document.getElementById('reader').style.display = 'none';
+  document.getElementById('readerToolbar').classList.remove('show');
+  document.getElementById('shadowPanel').classList.remove('show');
+  document.getElementById('bookshelf').style.display = 'block';
+  state.shadowMode = null;
+  state.toolbarVisible = false;
+  renderBookshelf();
+}
+
+function toggleToolbar() {
+  state.toolbarVisible = !state.toolbarVisible;
+  document.getElementById('readerToolbar').classList.toggle('show', state.toolbarVisible);
+  // 关闭字体控制
+  if (!state.toolbarVisible) {
+    document.getElementById('fontControls').classList.remove('show');
+    document.getElementById('speedControls').classList.remove('show');
+  }
+}
+
+function toggleTranslation() {
+  state.showTranslation = !state.showTranslation;
+  document.querySelectorAll('.translation').forEach(el => {
+    el.classList.toggle('show', state.showTranslation);
+  });
+  saveState();
+  showToast(state.showTranslation ? '🌐 显示翻译' : '🌐 隐藏翻译');
+}
+
+function toggleNightMode() {
+  state.nightMode = !state.nightMode;
+  updateNightMode();
+  saveState();
+}
+
+function updateNightMode() {
+  document.body.classList.toggle('night-mode', state.nightMode);
+  document.getElementById('nightIcon').textContent = state.nightMode ? '☀️' : '🌙';
+  document.getElementById('nightText').textContent = state.nightMode ? '日间' : '夜间';
+}
+
+function toggleFontControls() {
+  document.getElementById('fontControls').classList.toggle('show');
+  document.getElementById('fontLabel').textContent = state.fontSize + 'px';
+}
+
+function changeFontSize(delta) {
+  state.fontSize = Math.max(12, Math.min(28, state.fontSize + delta));
+  document.documentElement.style.setProperty('--font-size-base', state.fontSize + 'px');
+  document.getElementById('fontLabel').textContent = state.fontSize + 'px';
+  saveState();
+}
+
+function setSpeed(s) {
+  state.speechRate = s;
+  document.querySelectorAll('.speed-btn').forEach(btn => {
+    btn.classList.toggle('active', parseFloat(btn.textContent) === s);
+  });
+  // 更新当前正在播放的语速
+  if (state.speechUtterance) {
+    state.speechUtterance.rate = s;
+  }
+}
+
+function toggleSpeedControls() {
+  document.getElementById('speedControls').classList.toggle('show');
+}
+
+// ========================================
+// 单词查词
+// ========================================
+function lookupWord(event, word) {
+  event.stopPropagation();
+  const dict = DICT[word];
+  const popup = document.getElementById('wordPopup');
+
+  if (dict) {
+    document.getElementById('wpWord').textContent = word;
+    document.getElementById('wpPhonetic').textContent = dict.phonetic;
+    document.getElementById('wpPos').textContent = dict.pos;
+    document.getElementById('wpMeaning').textContent = dict.meaning;
+    document.getElementById('wpExample').textContent = dict.example;
+  } else {
+    document.getElementById('wpWord').textContent = word;
+    document.getElementById('wpPhonetic').textContent = '';
+    document.getElementById('wpPos').textContent = '';
+    document.getElementById('wpMeaning').textContent = '（暂无释义，可替换为完整词典API）';
+    document.getElementById('wpExample').textContent = '';
+  }
+
+  // 定位弹窗
+  const x = Math.min(event.clientX, window.innerWidth - 280);
+  const y = Math.max(60, event.clientY - 120);
+  popup.style.left = Math.max(10, x) + 'px';
+  popup.style.top = y + 'px';
+  popup.classList.add('show');
+
+  // 点击空白处关闭
+  setTimeout(() => {
+    document.addEventListener('click', closeWordPopupOnOutside, { once: true });
+  }, 50);
+}
+
+function closeWordPopup() {
+  document.getElementById('wordPopup').classList.remove('show');
+}
+
+function closeWordPopupOnOutside(e) {
+  if (!document.getElementById('wordPopup').contains(e.target)) {
+    closeWordPopup();
+  }
+}
+
+// ========================================
+// 目录
+// ========================================
+function openTOC() {
+  const modal = document.getElementById('tocModal');
+  const list = document.getElementById('tocList');
+  list.innerHTML = state.currentBook.chapters.map((ch, i) => {
+    const key = `${state.currentBook.id}_${i}`;
+    const isCurrent = i === state.currentChapter;
+    return `
+      <li class="toc-item" onclick="jumpToChapter(${i})" style="${isCurrent?'color:var(--accent);font-weight:600':''}">
+        <span class="ch-title">${ch.title}</span>
+        <span class="ch-status">${isCurrent?'◄ 阅读':'跳转'}</span>
+      </li>
+    `;
+  }).join('');
+  modal.classList.add('show');
+}
+
+function closeTOC() {
+  document.getElementById('tocModal').classList.remove('show');
+}
+
+function jumpToChapter(idx) {
+  closeTOC();
+  prepareChapter(idx);
+}
+
+// ========================================
+// 书签
+// ========================================
+function toggleBookmark() {
+  const key = `${state.currentBook.id}_${state.currentChapter}_${state.currentPage}`;
+  const exists = state.bookmarks.findIndex(bm =>
+    bm.bookId === state.currentBook.id &&
+    bm.chapterIdx === state.currentChapter &&
+    bm.pageIdx === state.currentPage
+  );
+  if (exists >= 0) {
+    state.bookmarks.splice(exists, 1);
+    showToast('🔖 已移除书签');
+  } else {
+    state.bookmarks.push({
+      bookId: state.currentBook.id,
+      chapterIdx: state.currentChapter,
+      pageIdx: state.currentPage,
+      title: state.currentBook.chapters[state.currentChapter].title,
+      date: new Date().toLocaleDateString('zh-CN')
+    });
+    showToast('🔖 已添加书签');
+  }
+  updateBookmarkBtn();
+  saveState();
+}
+
+function updateBookmarkBtn() {
+  const exists = state.bookmarks.some(bm =>
+    bm.bookId === state.currentBook.id &&
+    bm.chapterIdx === state.currentChapter &&
+    bm.pageIdx === state.currentPage
+  );
+  document.getElementById('bmIcon').textContent = exists ? '🔖' : '📑';
+  document.getElementById('bmText').textContent = exists ? '已收藏' : '书签';
+}
+
+function openBookmarks() {
+  const modal = document.getElementById('bmModal');
+  const list = document.getElementById('bmList');
+  const currentBookmarks = state.bookmarks.filter(bm =>
+    bm.bookId === state.currentBook.id
+  );
+  if (currentBookmarks.length === 0) {
+    list.innerHTML = '<li style="padding:20px;text-align:center;color:var(--text-secondary)">暂无书签</li>';
+  } else {
+    list.innerHTML = currentBookmarks.map((bm, i) => `
+      <li class="bookmark-item">
+        <div class="bm-info" onclick="jumpToBookmark(${i})">
+          <div class="bm-chapter">${bm.title}</div>
+          <div class="bm-page">第 ${bm.pageIdx + 1} 页 · ${bm.date}</div>
+        </div>
+        <span class="bm-delete" onclick="deleteBookmark(${i})">删除</span>
+      </li>
+    `).join('');
+  }
+  modal.classList.add('show');
+}
+
+function closeBookmarks() {
+  document.getElementById('bmModal').classList.remove('show');
+}
+
+function jumpToBookmark(displayIdx) {
+  const bm = state.bookmarks.filter(b => b.bookId === state.currentBook.id)[displayIdx];
+  if (!bm) return;
+  closeBookmarks();
+  prepareChapter(bm.chapterIdx);
+  goToPage(bm.pageIdx);
+}
+
+function deleteBookmark(displayIdx) {
+  const bm = state.bookmarks.filter(b => b.bookId === state.currentBook.id)[displayIdx];
+  if (!bm) return;
+  const realIdx = state.bookmarks.indexOf(bm);
+  state.bookmarks.splice(realIdx, 1);
+  openBookmarks(); // 刷新列表
+  updateBookmarkBtn();
+  saveState();
+}
+
+// ========================================
+// 进度保存
+// ========================================
+function saveProgress() {
+  if (!state.currentBook) return;
+  const key = `${state.currentBook.id}_${state.currentChapter}`;
+  state.progress[key] = Math.max(state.progress[key] || 0, state.currentPage);
+  saveState();
+}
+
+// ========================================
+// 影子跟读
+// ========================================
+function toggleShadow() {
+  if (state.shadowMode) {
+    // 关闭
+    window.speechSynthesis?.cancel();
+    state.shadowPlaying = false;
+    state.shadowMode = null;
+    document.getElementById('shadowPanel').classList.remove('show');
+    clearHighlights();
+    return;
+  }
+
+  state.shadowMode = 'listen';
+  // 获取当前页第一个句子的全局索引
+  const sentencesPerPage = state.pages[0]?.length || 3;
+  state.shadowSentenceIdx = state.currentPage * sentencesPerPage;
+  document.getElementById('shadowPanel').classList.add('show');
+  updateShadowUI();
+}
+
+function setShadowMode(mode) {
+  state.shadowMode = mode;
+  document.querySelectorAll('.shadow-mode-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById({ listen: 'modeListen', repeat: 'modeRepeat', auto: 'modeAuto' }[mode]).classList.add('active');
+  if (state.shadowPlaying) {
+    window.speechSynthesis?.cancel();
+    shadowPlay();
+  }
+}
+
+function updateShadowUI() {
+  const chapter = state.currentBook.chapters[state.currentChapter];
+  const total = chapter ? chapter.sentences.length : 0;
+  const current = state.shadowSentenceIdx + 1;
+  document.getElementById('shadowProgressFill').style.width = `${total ? (current/total*100) : 0}%`;
+  document.getElementById('shadowProgressText').textContent = `${current}/${total}`;
+
+  const btn = document.getElementById('shadowPlayBtn');
+  if (state.shadowPlaying) {
+    btn.className = 'shadow-btn pause';
+    btn.textContent = '⏸ 暂停';
+  } else {
+    btn.className = 'shadow-btn play';
+    btn.textContent = '▶ 开始';
+  }
+
+  // 更新模式按钮
+  if (state.shadowMode) {
+    document.querySelectorAll('.shadow-mode-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById({ listen: 'modeListen', repeat: 'modeRepeat', auto: 'modeAuto' }[state.shadowMode]).classList.add('active');
+  }
+}
+
+function shadowToggle() {
+  if (state.shadowPlaying) {
+    window.speechSynthesis?.cancel();
+    state.shadowPlaying = false;
+    updateShadowUI();
+  } else {
+    shadowPlay();
+  }
+}
+
+function shadowPlay() {
+  const chapter = state.currentBook.chapters[state.currentChapter];
+  if (!chapter) return;
+  if (state.shadowSentenceIdx >= chapter.sentences.length) {
+    state.shadowPlaying = false;
+    showToast('🎉 本章跟读完成！');
+    updateShadowUI();
+    return;
+  }
+
+  state.shadowPlaying = true;
+  updateShadowUI();
+
+  // 确保当前页显示目标句子
+  const sentencesPerPage = state.pages[0]?.length || 3;
+  const targetPage = Math.floor(state.shadowSentenceIdx / sentencesPerPage);
+  if (targetPage !== state.currentPage) {
+    goToPage(targetPage);
+  }
+
+  highlightCurrentSentence();
+
+  const sentence = chapter.sentences[state.shadowSentenceIdx];
+  const utterance = new SpeechSynthesisUtterance(sentence.en);
+  utterance.lang = 'en-US';
+  utterance.rate = state.speechRate;
+  utterance.pitch = 1;
+
+  // 尝试选择英文语音
+  const voices = window.speechSynthesis.getVoices();
+  const enVoice = voices.find(v => v.lang.startsWith('en'));
+  if (enVoice) utterance.voice = enVoice;
+
+  state.speechUtterance = utterance;
+
+  utterance.onend = () => {
+    if (!state.shadowPlaying) return;
+
+    if (state.shadowMode === 'listen') {
+      // 先听后读：播放完暂停等用户跟读
+      state.shadowPlaying = false;
+      updateShadowUI();
+    } else if (state.shadowMode === 'repeat') {
+      // 听读循环：播放一遍后暂停，用户点下一句
+      state.shadowPlaying = false;
+      updateShadowUI();
+    } else if (state.shadowMode === 'auto') {
+      // 自动播放：自动下一句
+      setTimeout(() => {
+        state.shadowSentenceIdx++;
+        shadowPlay();
+      }, 800);
+    }
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+function shadowNext() {
+  window.speechSynthesis?.cancel();
+  state.shadowSentenceIdx++;
+  state.shadowPlaying = false;
+  const chapter = state.currentBook.chapters[state.currentChapter];
+  if (state.shadowSentenceIdx >= chapter.sentences.length) {
+    showToast('🎉 本章跟读完成！');
+    updateShadowUI();
+    return;
+  }
+  updateShadowUI();
+  if (state.shadowMode === 'auto') {
+    shadowPlay();
+  }
+}
+
+function shadowPrev() {
+  window.speechSynthesis?.cancel();
+  state.shadowSentenceIdx = Math.max(0, state.shadowSentenceIdx - 1);
+  state.shadowPlaying = false;
+  updateShadowUI();
+  highlightCurrentSentence();
+}
+
+function highlightCurrentSentence() {
+  clearHighlights();
+  const sentenceEl = document.querySelector(`.sentence[data-sentence-idx="${state.shadowSentenceIdx}"]`);
+  if (sentenceEl) {
+    sentenceEl.classList.add('active');
+    // 滚动到可见区域
+    sentenceEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function clearHighlights() {
+  document.querySelectorAll('.sentence.active').forEach(el => el.classList.remove('active'));
+}
+
+// 确保语音列表加载
+if (window.speechSynthesis) {
+  window.speechSynthesis.onvoiceschanged = () => {};
+}
+
+// ========================================
+// 工具函数
+// ========================================
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 1600);
+}
+
+// ========================================
+// 启动
+// ========================================
+init();
+</script>
+</body>
+</html>
